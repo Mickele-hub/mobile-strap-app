@@ -22,13 +22,13 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun StatisticsScreen(students: List<Student>) {
-    val average = if (students.isEmpty()) 0f else students.map { it.grade }.average().toFloat()
-    val min = if (students.isEmpty()) 0f else students.minOf { it.grade }
-    val max = if (students.isEmpty()) 0f else students.maxOf { it.grade }
+    val average = if (students.isEmpty()) 0f else students.map { it.moyenne }.average().toFloat()
+    val min = if (students.isEmpty()) 0f else students.minOf { it.moyenne }
+    val max = if (students.isEmpty()) 0f else students.maxOf { it.moyenne }
     
-    val admisCount = students.count { it.grade >= 10f }
-    val redoublantCount = students.count { it.grade in 5f..9.99f }
-    val exclusCount = students.count { it.grade < 5f }
+    val admisCount = students.count { it.moyenne >= 10f }
+    val redoublantCount = students.count { it.moyenne in 5f..9.99f }
+    val exclusCount = students.count { it.moyenne < 5f }
 
     Column(
         modifier = Modifier

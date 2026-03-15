@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -24,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.*
-import com.example.studentmanagerapp.ui.theme.StudentManagerAppTheme
 import com.google.gson.Gson
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            StudentManagerAppTheme {
+            MaterialTheme {
                 MainApp()
             }
         }
@@ -98,10 +98,22 @@ fun MainApp() {
         scope.launch {
             isRefreshing = true
             try {
-                val response = RetrofitClient.instance.getStudents(sort = currentSort)
+                Log.d("MainApp", "Fetching data from Strapi...")
+                val response = RetrofitClient.instance.getStudents()
+                Log.d("MainApp", "Response received successfully")
+                Log.d("MainApp", "Data size: ${response.data.size}")
+                
                 students.clear()
                 students.addAll(response.data)
+                Log.d("MainApp", "Students list updated with ${students.size} items")
+                
+                // Log des étudiants pour debug
+                students.forEachIndexed { index, student ->
+                    Log.d("MainApp", "Student $index: ${student.nom} (${student.number}) - Math: ${student.noteMath}, Phys: ${student.notePhys}, Moyenne: ${student.moyenne}")
+                }
+                
             } catch (e: Exception) {
+                Log.e("MainApp", "Error fetching data", e)
                 Toast.makeText(context, parseStrapiError(e), Toast.LENGTH_LONG).show()
             } finally {
                 isRefreshing = false

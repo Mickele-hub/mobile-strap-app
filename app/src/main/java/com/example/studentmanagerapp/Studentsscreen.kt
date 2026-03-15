@@ -27,6 +27,11 @@ fun StudentsScreen(
     val editingIndexState = remember { mutableStateOf<Int?>(null) }
     val editingIndex = editingIndexState.value
 
+    // Calcul des statistiques de classe
+    val classAverage = if (students.isEmpty()) 0f else students.map { it.moyenne }.average().toFloat()
+    val minAverage = if (students.isEmpty()) 0f else students.minOf { it.moyenne }
+    val maxAverage = if (students.isEmpty()) 0f else students.maxOf { it.moyenne }
+
     Box(modifier = Modifier.fillMaxSize()) {
         if (students.isEmpty()) {
             // Empty state
@@ -54,20 +59,131 @@ fun StudentsScreen(
                 )
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                itemsIndexed(students) { index, student ->
-                    StudentCard(
-                        student = student,
-                        onEdit = { editingIndexState.value = index },
-                        onDelete = { onStudentDeleted(index) }
-                    )
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Tableau des étudiants
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(16.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp)
+                    ) {
+                        // En-tête du tableau
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Numéro",
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(0.8f)
+                            )
+                            Text(
+                                text = "Nom",
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1.5f)
+                            )
+                            Text(
+                                text = "Math",
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(0.8f)
+                            )
+                            Text(
+                                text = "Phys",
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(0.8f)
+                            )
+                            Text(
+                                text = "Moyenne",
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "Actions",
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        
+                        HorizontalDivider()
+                        
+                        // Liste des étudiants
+                        LazyColumn(
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            itemsIndexed(students) { index, student ->
+                                StudentTableRow(
+                                    student = student,
+                                    onEdit = { editingIndexState.value = index },
+                                    onDelete = { onStudentDeleted(index) }
+                                )
+                                if (index < students.size - 1) {
+                                    HorizontalDivider()
+                                }
+                            }
+                        }
+                    }
                 }
-                // Bottom padding for FAB
-                item { Spacer(modifier = Modifier.height(72.dp)) }
+                
+                // Statistiques de classe
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "Moyenne classe",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            )
+                            Text(
+                                text = String.format("%.2f", classAverage),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "Note minimale",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            )
+                            Text(
+                                text = String.format("%.2f", minAverage),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFF44336)
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "Note maximale",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            )
+                            Text(
+                                text = String.format("%.2f", maxAverage),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF4CAF50)
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -97,7 +213,7 @@ fun StudentsScreen(
 }
 
 @Composable
-fun StudentCard(
+fun StudentTableRow(
     student: Student,
     onEdit: () -> Unit,
     onDelete: () -> Unit
@@ -107,65 +223,63 @@ fun StudentCard(
     val exclusColor = Color(0xFFF44336)
     
     val statusColor = when {
-        student.grade >= 10f -> admisColor
-        student.grade >= 5f -> redoublantColor
+        student.moyenne >= 10f -> admisColor
+        student.moyenne >= 5f -> redoublantColor
         else -> exclusColor
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        Text(
+            text = student.number.toString(),
+            modifier = Modifier.weight(0.8f),
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Text(
+            text = student.nom,
+            modifier = Modifier.weight(1.5f),
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Text(
+            text = String.format("%.1f", student.noteMath),
+            modifier = Modifier.weight(0.8f),
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Text(
+            text = String.format("%.1f", student.notePhys),
+            modifier = Modifier.weight(0.8f),
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Text(
+            text = String.format("%.2f", student.moyenne),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = statusColor
+        )
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = student.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = "N° ${student.number}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    Icons.Filled.Edit,
+                    contentDescription = "Modifier",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp)
                 )
             }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = student.grade.toString(),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+            IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = "Supprimer",
+                    tint = Color(0xFFF44336),
+                    modifier = Modifier.size(16.dp)
                 )
-                Text(
-                    text = student.status,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = statusColor,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Column {
-                IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        Icons.Filled.Edit,
-                        contentDescription = "Modifier",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = "Supprimer",
-                        tint = Color(0xFFF44336),
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
             }
         }
     }
@@ -179,8 +293,9 @@ fun StudentDialog(
     onConfirm: (Student) -> Unit
 ) {
     var number by remember { mutableStateOf(initialStudent?.number?.toString() ?: "") }
-    var name by remember { mutableStateOf(initialStudent?.name ?: "") }
-    var gradeText by remember { mutableStateOf(initialStudent?.grade?.toString() ?: "") }
+    var name by remember { mutableStateOf(initialStudent?.nom ?: "") }
+    var noteMathText by remember { mutableStateOf(initialStudent?.noteMath?.toString() ?: "") }
+    var notePhysText by remember { mutableStateOf(initialStudent?.notePhys?.toString() ?: "") }
     val errorState = remember { mutableStateOf("") }
     val error = errorState.value
 
@@ -197,7 +312,7 @@ fun StudentDialog(
                             if (errorState.value.isNotEmpty()) errorState.value = "" 
                         }
                     },
-                    label = { Text("Numéro étudiant (Entier)") },
+                    label = { Text("Numéro étudiant") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -213,15 +328,29 @@ fun StudentDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
-                    value = gradeText,
+                    value = noteMathText,
                     onValueChange = { 
                         val input = it.replace(",", ".")
                         if (input.isEmpty() || (input.count { c -> c == '.' } <= 1 && input.all { c -> c.isDigit() || c == '.' })) {
-                            gradeText = it
+                            noteMathText = it
                             if (errorState.value.isNotEmpty()) errorState.value = ""
                         }
                     },
-                    label = { Text("Moyenne (0 - 20)") },
+                    label = { Text("Note Math (0 - 20)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = notePhysText,
+                    onValueChange = { 
+                        val input = it.replace(",", ".")
+                        if (input.isEmpty() || (input.count { c -> c == '.' } <= 1 && input.all { c -> c.isDigit() || c == '.' })) {
+                            notePhysText = it
+                            if (errorState.value.isNotEmpty()) errorState.value = ""
+                        }
+                    },
+                    label = { Text("Note Phys (0 - 20)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -238,22 +367,32 @@ fun StudentDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val grade = gradeText.replace(",", ".").toFloatOrNull()
-                    val numAsLong = number.toLongOrNull()
+                    val noteMath = noteMathText.replace(",", ".").toFloatOrNull()
+                    val notePhys = notePhysText.replace(",", ".").toFloatOrNull()
+                    val numAsInt = number.toIntOrNull()
 
                     val errorMessage = when {
                         number.isBlank() -> "Le numéro étudiant est requis"
-                        numAsLong == null -> "Le numéro étudiant doit être un entier"
+                        numAsInt == null -> "Le numéro étudiant doit être un entier"
                         name.isBlank() -> "Le nom est requis"
-                        grade == null -> "Moyenne invalide"
-                        grade !in 0f..20f -> "La moyenne doit être entre 0 et 20"
+                        noteMath == null -> "Note Math invalide"
+                        notePhys == null -> "Note Phys invalide"
+                        noteMath !in 0f..20f -> "La note Math doit être entre 0 et 20"
+                        notePhys !in 0f..20f -> "La note Phys doit être entre 0 et 20"
                         else -> null
                     }
                     
                     if (errorMessage != null) {
                         errorState.value = errorMessage
-                    } else if (grade != null && numAsLong != null) {
-                        onConfirm(Student(number = numAsLong, name = name.trim(), grade = grade))
+                    } else if (noteMath != null && notePhys != null && numAsInt != null) {
+                        onConfirm(Student(
+                            id = null, // Pour l'ajout, Strapi va générer l'ID
+                            documentId = null, // Pour l'ajout, Strapi va générer le documentId
+                            number = numAsInt, 
+                            nom = name.trim(), 
+                            noteMath = noteMath, 
+                            notePhys = notePhys
+                        ))
                     }
                 }
             ) {
